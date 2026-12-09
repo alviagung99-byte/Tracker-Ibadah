@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "../lib/supabase";
 
 interface SurahMeta {
@@ -60,7 +61,7 @@ function saveBookmarkLocal(next: LastReadingBookmark | null) {
       localStorage.removeItem(BOOKMARK_STORAGE_KEY);
     }
   } catch {
-    // Abaikan jika storage penuh atau diblokir
+    // Abaikan jika penyimpanan penuh atau dibatasi browser
   }
 }
 
@@ -97,10 +98,10 @@ export function QuranReaderPage() {
     null,
   );
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
 
   const ayahRefs = useRef<Record<number, HTMLElement | null>>({});
 
-  // Sinkronkan penanda terakhir dari Supabase saat halaman dibuka
   useEffect(() => {
     let active = true;
 
@@ -143,7 +144,6 @@ export function QuranReaderPage() {
     };
   }, []);
 
-  // Ambil daftar 114 surah sekali saja
   useEffect(() => {
     let active = true;
     const cacheKey = "equran_surat_list_v2";
@@ -163,7 +163,7 @@ export function QuranReaderPage() {
           setSurahList(json.data);
         }
       } catch {
-        // Jika offline dan belum ada cache, dropdown tetap bisa dipakai
+        // Tetap tampilkan daftar bawaan jika koneksi terputus
       }
     }
 
@@ -173,7 +173,6 @@ export function QuranReaderPage() {
     };
   }, []);
 
-  // Ambil isi ayat berdasarkan Surah atau Juz yang dipilih
   useEffect(() => {
     let active = true;
 
@@ -286,7 +285,7 @@ export function QuranReaderPage() {
       } catch {
         if (active) {
           setErrorMsg(
-            "Gagal memuat ayat Al-Qur'an. Periksa koneksi internet lalu coba lagi.",
+            "Ayat belum dapat dimuat. Silakan periksa sambungan internet lalu coba lagi.",
           );
         }
       } finally {
@@ -300,7 +299,6 @@ export function QuranReaderPage() {
     };
   }, [readMode, selectedSurah, selectedJuz]);
 
-  // Auto-scroll ke ayat terakhir setelah daftar ayat selesai dirender
   useEffect(() => {
     if (loading || pendingScrollAyah === null) return;
 
@@ -311,12 +309,47 @@ export function QuranReaderPage() {
     }
   }, [loading, ayahs, pendingScrollAyah]);
 
-  // Auto-hide pesan konfirmasi setelah 3 detik
   useEffect(() => {
     if (!statusBanner) return;
     const timer = window.setTimeout(() => setStatusBanner(null), 3000);
     return () => window.clearTimeout(timer);
   }, [statusBanner]);
+
+  useEffect(() => {
+    function handleScroll() {
+      const docScroll =
+        window.scrollY ||
+        window.pageYOffset ||
+        document.documentElement.scrollTop ||
+        0;
+
+      const rootEl = document.querySelector(".app-wrapper") as HTMLElement | null;
+      const rootScroll = rootEl ? rootEl.scrollTop : 0;
+
+      setShowScrollTop(Math.max(docScroll, rootScroll) > 180);
+    }
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    document.addEventListener("scroll", handleScroll, {
+      passive: true,
+      capture: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("scroll", handleScroll, true);
+    };
+  }, []);
+
+  function handleScrollToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.documentElement.scrollTo?.({ top: 0, behavior: "smooth" });
+    document.body.scrollTo?.({ top: 0, behavior: "smooth" });
+
+    const rootEl = document.querySelector(".app-wrapper") as HTMLElement | null;
+    rootEl?.scrollTo?.({ top: 0, behavior: "smooth" });
+  }
 
   async function persistBookmark(next: LastReadingBookmark | null) {
     setBookmark(next);
@@ -352,7 +385,7 @@ export function QuranReaderPage() {
   function handleSelectAyahToStop(ayah: AyahDisplay) {
     if (readMode !== "surah" || !currentSurahMeta) {
       setStatusBanner(
-        "Pindah ke mode 'Per Surah' lalu klik ayat untuk menyimpan penanda surah.",
+        "Pilih menu 'Per Surah' terlebih dahulu, lalu ketuk ayat untuk menandai posisi berhenti.",
       );
       return;
     }
@@ -363,7 +396,7 @@ export function QuranReaderPage() {
 
     if (isSameBookmark) {
       void persistBookmark(null);
-      setStatusBanner("Penanda berhenti bacaan dihapus.");
+      setStatusBanner("Tanda berhenti membaca sudah dihapus.");
       return;
     }
 
@@ -378,7 +411,7 @@ export function QuranReaderPage() {
 
     void persistBookmark(nextBookmark);
     setStatusBanner(
-      `Disudahi di ${nextBookmark.surahNameLatin} ayat ${nextBookmark.ayahNumber}/${nextBookmark.totalAyat} & disinkronkan.`,
+      `Tersimpan: berhenti di ${nextBookmark.surahNameLatin} ayat ${nextBookmark.ayahNumber} dari ${nextBookmark.totalAyat} ayat.`,
     );
   }
 
@@ -405,17 +438,17 @@ export function QuranReaderPage() {
         <div>
           <h2 className="score-date-title">Baca Al-Qur&apos;an</h2>
           <p className="score-sub">
-            Klik ayat yang ingin disudahi untuk menyimpan posisi lanjut bacaan.
+            Ketuk ayat terakhir yang dibaca untuk menyimpan posisi berhenti.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-semibold text-slate-500">
             {syncState === "syncing"
-              ? "Menyimpan..."
+              ? "Sedang menyimpan..."
               : syncState === "error"
-                ? "Lokal saja (offline)"
-                : "Supabase ✓"}
+                ? "Tersimpan di perangkat saja"
+                : "Tersimpan otomatis ✓"}
           </span>
           <button
             type="button"
@@ -434,18 +467,17 @@ export function QuranReaderPage() {
         </div>
       </div>
 
-      {/* Banner Melanjutkan Surah yang Belum Selesai */}
       {bookmark && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/70 bg-gradient-to-r from-amber-50 via-yellow-50/80 to-emerald-50/70 px-4 py-3">
           <div className="space-y-0.5">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
               {hasUnfinishedBookmark
-                ? "📌 Surah Belum Selesai Dibaca"
-                : "✓ Penanda Terakhir Surah"}
+                ? "📌 Terakhir Dibaca (Belum Selesai)"
+                : "✓ Terakhir Dibaca"}
             </div>
             <div className="text-sm font-bold text-emerald-950">
               {bookmark.surahNumber}. {bookmark.surahNameLatin} (
-              {bookmark.surahNameArabic}) • Ayat {bookmark.ayahNumber}/
+              {bookmark.surahNameArabic}) • Ayat {bookmark.ayahNumber} dari{" "}
               {bookmark.totalAyat}
             </div>
           </div>
@@ -456,30 +488,28 @@ export function QuranReaderPage() {
               onClick={handleContinueReading}
               className="quick-btn is-accent"
             >
-              Lanjutkan Ayat {bookmark.ayahNumber} →
+              Lanjut ke Ayat {bookmark.ayahNumber} →
             </button>
             <button
               type="button"
               onClick={() => {
                 void persistBookmark(null);
-                setStatusBanner("Penanda bacaan dihapus.");
+                setStatusBanner("Tanda berhenti membaca sudah dihapus.");
               }}
               className="quick-btn"
             >
-              Hapus
+              Hapus Tanda
             </button>
           </div>
         </div>
       )}
 
-      {/* Notifikasi aksi klik ayat */}
       {statusBanner && (
         <div className="mt-2.5 rounded-xl border border-emerald-700/20 bg-emerald-900/90 px-3.5 py-2 text-xs font-semibold text-amber-200">
           {statusBanner}
         </div>
       )}
 
-      {/* Pilihan Juz & Surah */}
       <div className="toolbar-row mt-3">
         <label className="field-group">
           <span>Pilih Surah (1–114)</span>
@@ -498,7 +528,7 @@ export function QuranReaderPage() {
                   <option key={s.nomor} value={s.nomor}>
                     {s.nomor}. {s.namaLatin} ({s.nama})
                     {isBookmarkedSurah
-                      ? ` • Berhenti ayat. ${bookmark.ayahNumber}`
+                      ? ` • Berhenti di ayat ${bookmark.ayahNumber}`
                       : ""}
                   </option>
                 );
@@ -532,7 +562,6 @@ export function QuranReaderPage() {
         </label>
       </div>
 
-      {/* Pengaturan Tampilan Baca */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-emerald-50/40 px-3.5 py-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-emerald-950">
@@ -541,7 +570,7 @@ export function QuranReaderPage() {
               checked={showLatin}
               onChange={(e) => setShowLatin(e.target.checked)}
             />
-            <span>Latin</span>
+            <span>Tulisan Latin</span>
           </label>
           <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-emerald-950">
             <input
@@ -549,30 +578,29 @@ export function QuranReaderPage() {
               checked={showTranslation}
               onChange={(e) => setShowTranslation(e.target.checked)}
             />
-            <span>Terjemahan</span>
+            <span>Arti Bahasa Indonesia</span>
           </label>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-slate-600">Ukuran Arab:</span>
+          <span className="font-semibold text-slate-600">Huruf Arab:</span>
           <button
             type="button"
             onClick={() => setArabicFontSize((s) => Math.max(22, s - 2))}
             className="quick-btn"
           >
-            A-
+            Perkecil (A-)
           </button>
           <button
             type="button"
             onClick={() => setArabicFontSize((s) => Math.min(44, s + 2))}
             className="quick-btn"
           >
-            A+
+            Perbesar (A+)
           </button>
         </div>
       </div>
 
-      {/* Navigasi Cepat Sebelum / Sesudah */}
       <div className="mt-4 flex items-center justify-between gap-2">
         <button
           type="button"
@@ -614,11 +642,10 @@ export function QuranReaderPage() {
         </button>
       </div>
 
-      {/* Isi Halaman Ayat Arab */}
       <div className="mt-4 space-y-3">
         {loading && (
           <p className="py-8 text-center text-sm font-medium text-slate-600">
-            Memuat halaman Al-Qur&apos;an...
+            Sedang menyiapkan ayat Al-Qur&apos;an...
           </p>
         )}
 
@@ -653,7 +680,7 @@ export function QuranReaderPage() {
                     handleSelectAyahToStop(ayah);
                   }
                 }}
-                title="Klik untuk menandai sebagai ayat terakhir dibaca (sudahi sementara)"
+                title="Ketuk untuk menandai berhenti membaca di ayat ini"
                 className={`cursor-pointer rounded-2xl border p-4 transition-all duration-200 ${
                   isStoppedHere
                     ? "border-amber-500 bg-amber-50/90 ring-2 ring-amber-400/50"
@@ -675,8 +702,8 @@ export function QuranReaderPage() {
                   {readMode === "surah" ? (
                     <span className="text-[11px] font-medium text-slate-500">
                       {isStoppedHere
-                        ? "Klik lagi untuk hapus tanda"
-                        : "Klik untuk sudahi di ayat ini"}
+                        ? "Ketuk lagi untuk menghapus tanda"
+                        : "Ketuk untuk tandai berhenti di sini"}
                     </span>
                   ) : (
                     ayah.surahNameLatin && (
@@ -711,6 +738,30 @@ export function QuranReaderPage() {
             );
           })}
       </div>
+
+      {typeof document !== "undefined" &&
+        createPortal(
+          <button
+            type="button"
+            onClick={handleScrollToTop}
+            aria-label="Kembali ke bagian atas"
+            title="Ke bagian atas"
+            style={{
+              position: "fixed",
+              right: "16px",
+              bottom: "24px",
+              zIndex: 9999,
+              transform: showScrollTop ? "translateX(0)" : "translateX(96px)",
+              opacity: showScrollTop ? 1 : 0,
+              pointerEvents: showScrollTop ? "auto" : "none",
+              transition: "transform 280ms ease, opacity 280ms ease",
+            }}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-300/80 bg-emerald-950 text-lg font-extrabold text-amber-300 shadow-lg hover:bg-emerald-900"
+          >
+            ↑
+          </button>,
+          document.body,
+        )}
     </section>
   );
 }

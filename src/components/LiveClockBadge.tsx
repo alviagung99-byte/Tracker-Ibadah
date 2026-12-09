@@ -21,8 +21,9 @@ function formatClockParts(now: Date) {
     timeZoneName: 'short',
   }).formatToParts(now);
 
-  const tzLabel =
+  const rawTz =
     tzParts.find((part) => part.type === 'timeZoneName')?.value.trim() || 'WIB';
+  const tzLabel = rawTz === 'GMT+7' ? 'WIB' : rawTz;
 
   return { timeText, dateText, tzLabel };
 }
@@ -41,12 +42,19 @@ export function LiveClockBadge() {
   const { timeText, dateText, tzLabel } = formatClockParts(now);
 
   return (
-    <div className="live-clock-pill" aria-live="polite">
-      <span className="live-clock-dot" />
-      <span className="live-clock-time">{timeText}</span>
-      <span className="live-clock-tz">{tzLabel}</span>
-      <span className="live-clock-sep">•</span>
-      <span className="live-clock-date">{dateText}</span>
+    <div
+      className="live-clock-pill inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5"
+      aria-live="polite"
+    >
+      <span className="live-clock-dot shrink-0" />
+      <span className="live-clock-time font-bold tabular-nums">{timeText}</span>
+      <span className="live-clock-tz rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold">
+        {tzLabel}
+      </span>
+      <span className="live-clock-sep px-0.5 opacity-75" aria-hidden="true">
+        •
+      </span>
+      <span className="live-clock-date font-medium">{dateText}</span>
     </div>
   );
 }

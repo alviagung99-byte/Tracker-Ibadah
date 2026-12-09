@@ -204,6 +204,7 @@ export default function App() {
     "idle" | "syncing" | "synced" | "error"
   >("idle");
   const [loading, setLoading] = useState<boolean>(true);
+  const [showDetailProgress, setShowDetailProgress] = useState<boolean>(false);
 
   const [yearNum, monthNum] = useMemo(() => {
     const [y, m] = selectedMonth.split("-").map(Number);
@@ -583,7 +584,7 @@ export default function App() {
           <PrayerReminderCard city="Bojongsoang" country="Indonesia" />
           <LiveClockBadge />
           <p className="hero-bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>
-          <h1 className="hero-title">Tracker Ibadah Harian</h1>
+          <h1 className="hero-title">Catatan Ibadah Harian</h1>
           <p className="hero-quote">
             &ldquo;{dailyQuote.translation}&rdquo; —{" "}
             <strong>{dailyQuote.source}</strong>
@@ -593,7 +594,7 @@ export default function App() {
         <section className="card">
           <div className="toolbar-row">
             <label className="field-group">
-              <span>Bulan</span>
+              <span>Pilih Bulan</span>
               <input
                 type="month"
                 value={selectedMonth}
@@ -603,7 +604,7 @@ export default function App() {
             </label>
 
             <label className="field-group">
-              <span>Puasa mulai hari ke-</span>
+              <span>Mulai Puasa Daud Hari Ke-</span>
               <select
                 value={daudStartIndex}
                 onChange={(e) => handleDaudStartChange(Number(e.target.value))}
@@ -630,50 +631,131 @@ export default function App() {
             >
               <span>
                 {syncStatus === "error"
-                  ? "Gagal Sinkron"
+                  ? "Belum dapat menyimpan"
                   : syncStatus === "syncing"
-                    ? "Menyimpan..."
-                    : "Tersinkron ✓"}
+                    ? "Sedang menyimpan..."
+                    : "Tersimpan otomatis ✓"}
               </span>
             </div>
           </div>
         </section>
 
-        <div className="tab-grid">
+       <div className="tab-grid">
           <button
             type="button"
             onClick={() => setActiveTab("checklist")}
-            className={`tab-btn ${activeTab === "checklist" ? "is-active" : ""}`}
+            className={`tab-btn inline-flex items-center justify-center gap-2 ${
+              activeTab === "checklist" ? "is-active" : ""
+            }`}
           >
-            Checklist
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+            <span>Catatan Harian</span>
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab("dashboard")}
-            className={`tab-btn ${activeTab === "dashboard" ? "is-active" : ""}`}
+            className={`tab-btn inline-flex items-center justify-center gap-2 ${
+              activeTab === "dashboard" ? "is-active" : ""
+            }`}
           >
-            Dashboard
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 3v18h18" />
+              <path d="M7 14l4-4 3 3 5-6" />
+            </svg>
+            <span>Ringkasan</span>
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab("rekap")}
-            className={`tab-btn ${activeTab === "rekap" ? "is-active" : ""}`}
+            className={`tab-btn inline-flex items-center justify-center gap-2 ${
+              activeTab === "rekap" ? "is-active" : ""
+            }`}
           >
-            Rekap
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4" />
+              <path d="M8 2v4" />
+              <path d="M3 10h18" />
+            </svg>
+            <span>Riwayat Bulan</span>
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab("quran")}
-            className={`tab-btn ${activeTab === "quran" ? "is-active" : ""}`}
+            className={`tab-btn inline-flex items-center justify-center gap-2 ${
+              activeTab === "quran" ? "is-active" : ""
+            }`}
           >
-            Al-Qur&apos;an
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 6s3-1.5 5.5-1.5S12 6 12 6v14s-2-1.5-4.5-1.5S2 20 2 20V6z" />
+              <path d="M22 6s-3-1.5-5.5-1.5S12 6 12 6v14s2-1.5 4.5-1.5S22 20 22 20V6z" />
+            </svg>
+            <span>Al-Qur&apos;an</span>
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab("qibla")}
-            className={`tab-btn ${activeTab === "qibla" ? "is-active" : ""}`}
+            className={`tab-btn inline-flex items-center justify-center gap-2 ${
+              activeTab === "qibla" ? "is-active" : ""
+            }`}
           >
-            Kiblat
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+            <span>Arah Kiblat</span>
           </button>
         </div>
 
@@ -727,13 +809,13 @@ export default function App() {
                       }`}
                     >
                       Jadwal Puasa Daud:{" "}
-                      {isPuasaDaudSchedule ? "Puasa" : "Buka / Tidak Puasa"}
+                      {isPuasaDaudSchedule ? "Hari Puasa" : "Tidak Puasa"}
                     </span>
                   </div>
                   <p className="score-sub">
                     {loading
-                      ? "Memuat catatan ibadah..."
-                      : "Centang ibadah harianmu, perubahan otomatis tersimpan."}
+                      ? "Sedang menyiapkan catatan ibadah..."
+                      : "Centang ibadah yang sudah dikerjakan, otomatis tersimpan."}
                   </p>
                 </div>
 
@@ -768,7 +850,7 @@ export default function App() {
                   </svg>
                   <div className="ring-text">
                     <span className="ring-pct">{currentScore}%</span>
-                    <span className="ring-cap">Skor</span>
+                    <span className="ring-cap">Capaian</span>
                   </div>
                 </div>
               </div>
@@ -880,10 +962,10 @@ export default function App() {
               <div className="section-head">
                 <div>
                   <h2 className="score-date-title">
-                    Rekap Bulanan ({selectedMonth})
+                    Riwayat Bulan ({selectedMonth})
                   </h2>
                   <p className="score-sub">
-                    Ringkasan konsistensi ibadah sepanjang bulan yang dipilih.
+                    Ringkasan ibadah sepanjang bulan yang dipilih.
                   </p>
                 </div>
               </div>
@@ -908,81 +990,227 @@ export default function App() {
 
               <div className="summary-grid">
                 <div className="summary-tile">
-                  <div className="summary-tile-label">Rata-rata Skor</div>
+                  <div className="summary-tile-label">Rata-rata Capaian</div>
                   <div className="summary-tile-val">
                     {monthlySummary.avgScore}%
                   </div>
                 </div>
                 <div className="summary-tile">
-                  <div className="summary-tile-label">Total Puasa Tercatat</div>
+                  <div className="summary-tile-label">Jumlah Hari Puasa</div>
                   <div className="summary-tile-val">
                     {monthlySummary.puasaCount} hari
                   </div>
                 </div>
                 <div className="summary-tile">
-                  <div className="summary-tile-label">Sholat Wajib Lengkap</div>
+                  <div className="summary-tile-label">Sholat Wajib Penuh</div>
                   <div className="summary-tile-val">
                     {monthlySummary.wajibCompleteDays} hari
                   </div>
                 </div>
                 <div className="summary-tile">
-                  <div className="summary-tile-label">Rawatib Tercatat</div>
+                  <div className="summary-tile-label">Sholat Rawatib</div>
                   <div className="summary-tile-val">
                     {monthlySummary.rawatibCheckedTotal}x
                   </div>
                 </div>
               </div>
 
-              <div className="rekap-list">
-                {monthDates.map((item) => {
+              <div className="mt-4 space-y-3 rounded-2xl border border-emerald-900/10 bg-emerald-50/30 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="field-group">
+                    <span>Pilih Tanggal</span>
+                    <select
+                      value={selectedDate}
+                      onChange={(e) => {
+                        setSelectedDate(e.target.value);
+                        setShowDetailProgress(false);
+                      }}
+                      className="select-control"
+                    >
+                      {monthDates.map((item) => (
+                        <option key={item.iso} value={item.iso}>
+                          {item.iso}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("checklist")}
+                    className="quick-btn is-accent"
+                  >
+                    Ubah Catatan Tanggal Ini →
+                  </button>
+                </div>
+
+                {(() => {
                   const rowLog =
-                    logsMap[item.iso] ?? createEmptyLog(item.iso, false);
+                    logsMap[selectedDate] ?? createEmptyLog(selectedDate, false);
                   const pct = calculateScore(rowLog);
-                  const rawatibCount = RAWATIB_ITEMS.filter((r) =>
+                  const wajibItems = IBADAH_ITEMS.filter(
+                    (i) => i.category === "Wajib",
+                  );
+                  const sunnahItems = IBADAH_ITEMS.filter(
+                    (i) => i.category === "Sunnah",
+                  );
+                  const dzikirItems = IBADAH_ITEMS.filter(
+                    (i) => i.category === "Dzikir & Qur'an",
+                  );
+                  const rawatibCheckedItems = RAWATIB_ITEMS.filter((r) =>
                     Boolean(rowLog.rawatib?.[r.id]),
-                  ).length;
+                  );
 
                   return (
-                    <button
-                      key={item.iso}
-                      type="button"
-                      onClick={() => {
-                        setSelectedDate(item.iso);
-                        setActiveTab("checklist");
-                      }}
-                      className="rekap-row"
-                    >
-                      <div>
+                    <div className="space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowDetailProgress((prev) => !prev)}
+                        className="rekap-row w-full text-left"
+                      >
                         <div className="check-label-main">
-                          {item.dayNameLong}, {item.iso}
+                          {selectedDateMeta.dayNameLong}, {selectedDate}
                         </div>
-                        <div className="check-label-sub">
-                          {rowLog.sudah_puasa ? "Puasa ✓" : "Tidak puasa"} •{" "}
-                          {
-                            [
-                              rowLog.subuh,
-                              rowLog.dzuhur,
-                              rowLog.ashar,
-                              rowLog.maghrib,
-                              rowLog.isya,
-                            ].filter(Boolean).length
-                          }
-                          /5 Sholat Wajib • {rawatibCount}/
-                          {RAWATIB_ITEMS.length} Rawatib
+                        <div className="rekap-right">
+                          <div className="rekap-mini-track">
+                            <div
+                              className="rekap-mini-fill"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="rekap-pct">{pct}%</span>
                         </div>
-                      </div>
-                      <div className="rekap-right">
-                        <div className="rekap-mini-track">
-                          <div
-                            className="rekap-mini-fill"
-                            style={{ width: `${pct}%` }}
-                          />
+                      </button>
+
+                      {showDetailProgress && (
+                        <div className="space-y-3 rounded-2xl border border-emerald-900/10 bg-white p-4 text-xs">
+                          <div className="flex items-center justify-between border-b border-emerald-900/10 pb-2">
+                            <span className="font-extrabold text-emerald-950">
+                              Rincian Ibadah {selectedDateMeta.dayNameLong},{" "}
+                              {selectedDate}
+                            </span>
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-900">
+                              Capaian Hari Ini: {pct}%
+                            </span>
+                          </div>
+
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
+                              <div className="font-bold text-emerald-950">
+                                Puasa
+                              </div>
+                              <div className="mt-1 text-slate-700">
+                                {rowLog.sudah_puasa
+                                  ? "Sudah Puasa ✓"
+                                  : "Tidak Puasa"}
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
+                              <div className="font-bold text-emerald-950">
+                                Sholat Wajib (
+                                {
+                                  wajibItems.filter((i) =>
+                                    Boolean(rowLog[i.key]),
+                                  ).length
+                                }
+                                /{wajibItems.length})
+                              </div>
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                {wajibItems.map((item) => {
+                                  const done = Boolean(rowLog[item.key]);
+                                  return (
+                                    <span
+                                      key={item.key}
+                                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        done
+                                          ? "bg-emerald-700 text-white"
+                                          : "bg-slate-200/70 text-slate-600"
+                                      }`}
+                                    >
+                                      {item.label}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
+                              <div className="font-bold text-emerald-950">
+                                Sholat Sunnah &amp; Rawatib (
+                                {sunnahItems.filter((i) =>
+                                  Boolean(rowLog[i.key]),
+                                ).length + rawatibCheckedItems.length}
+                                /{sunnahItems.length + RAWATIB_ITEMS.length})
+                              </div>
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                {sunnahItems.map((item) => {
+                                  const done = Boolean(rowLog[item.key]);
+                                  return (
+                                    <span
+                                      key={item.key}
+                                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        done
+                                          ? "bg-emerald-700 text-white"
+                                          : "bg-slate-200/70 text-slate-600"
+                                      }`}
+                                    >
+                                      {item.label}
+                                    </span>
+                                  );
+                                })}
+                                {RAWATIB_ITEMS.map((raw) => {
+                                  const done = Boolean(rowLog.rawatib?.[raw.id]);
+                                  return (
+                                    <span
+                                      key={raw.id}
+                                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        done
+                                          ? "bg-amber-600 text-white"
+                                          : "bg-slate-200/70 text-slate-600"
+                                      }`}
+                                    >
+                                      {raw.label}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
+                              <div className="font-bold text-emerald-950">
+                                Dzikir &amp; Al-Qur&apos;an (
+                                {
+                                  dzikirItems.filter((i) =>
+                                    Boolean(rowLog[i.key]),
+                                  ).length
+                                }
+                                /{dzikirItems.length})
+                              </div>
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                {dzikirItems.map((item) => {
+                                  const done = Boolean(rowLog[item.key]);
+                                  return (
+                                    <span
+                                      key={item.key}
+                                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        done
+                                          ? "bg-emerald-700 text-white"
+                                          : "bg-slate-200/70 text-slate-600"
+                                      }`}
+                                    >
+                                      {item.label}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <span className="rekap-pct">{pct}%</span>
-                      </div>
-                    </button>
+                      )}
+                    </div>
                   );
-                })}
+                })()}
               </div>
             </section>
           </div>

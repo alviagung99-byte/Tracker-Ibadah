@@ -55,39 +55,39 @@ export function IbadahDashboard({
     <section className="card dash-card">
       <div className="dash-head">
         <div>
-          <span className="dash-kicker">Ringkasan Performa</span>
-          <h2 className="score-date-title">Dashboard Ibadah • {selectedMonth}</h2>
+          <span className="dash-kicker">Ringkasan Ibadah</span>
+          <h2 className="score-date-title">Ringkasan Bulan • {selectedMonth}</h2>
           <p className="score-sub">
-            Pantau konsistensi harian, capaian kategori, dan tren bulan ini dalam satu pandangan.
+            Lihat capaian harian, kelengkapan ibadah, dan perkembangan bulan ini.
           </p>
         </div>
         <button type="button" onClick={onGoToRekap} className="quick-btn is-accent">
-          Lihat Rekap Lengkap →
+          Lihat Riwayat Bulan →
         </button>
       </div>
 
-      {/* 4 Kartu KPI Utama */}
+      {/* Ringkasan Angka Utama */}
       <div className="dash-kpi-grid">
         <div className="dash-kpi-tile">
-          <span className="dash-kpi-label">Skor Tanggal Dipilih</span>
+          <span className="dash-kpi-label">Capaian Tanggal Dipilih</span>
           <strong className="dash-kpi-val">{currentScore}%</strong>
           <span className="dash-kpi-meta">{selectedDate}</span>
         </div>
 
         <div className="dash-kpi-tile">
-          <span className="dash-kpi-label">Streak Aktif</span>
+          <span className="dash-kpi-label">Hari Konsisten</span>
           <strong className="dash-kpi-val">{streakDays} hari</strong>
-          <span className="dash-kpi-meta">Skor ≥ 50% beruntun</span>
+          <span className="dash-kpi-meta">Capaian ≥ 50% berturut-turut</span>
         </div>
 
         <div className="dash-kpi-tile">
-          <span className="dash-kpi-label">Puasa Tercatat</span>
+          <span className="dash-kpi-label">Jumlah Hari Puasa</span>
           <strong className="dash-kpi-val">{puasaCount} hari</strong>
-          <span className="dash-kpi-meta">Akumulasi bulan ini</span>
+          <span className="dash-kpi-meta">Tercatat bulan ini</span>
         </div>
 
         <div className="dash-kpi-tile">
-          <span className="dash-kpi-label">Rawatib Tercatat</span>
+          <span className="dash-kpi-label">Sholat Rawatib</span>
           <strong className="dash-kpi-val">{rawatibMonthTotal}x</strong>
           <span className="dash-kpi-meta">
             {rawatibChecked}/{rawatibTotal} pada {selectedDate}
@@ -95,9 +95,9 @@ export function IbadahDashboard({
         </div>
       </div>
 
-      {/* Progres per Kategori */}
+      {/* Capaian per Kelompok Ibadah */}
       <div className="dash-category-box">
-        <div className="dash-category-heading">Capaian Kategori ({selectedDate})</div>
+        <div className="dash-category-heading">Kelengkapan Ibadah ({selectedDate})</div>
 
         <div className="dash-cat-row">
           <div className="dash-cat-top">
@@ -148,7 +148,7 @@ export function IbadahDashboard({
         </div>
       </div>
 
-      {/* Grafik Batang Bulanan */}
+      {/* Grafik Harian Bulanan */}
       <MonthlyChartCard
         items={chartItems}
         selectedDate={selectedDate}
