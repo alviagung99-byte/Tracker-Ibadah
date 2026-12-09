@@ -1,3 +1,23 @@
+export type WajibPrayerKey = 'subuh' | 'dzuhur' | 'ashar' | 'maghrib' | 'isya';
+export type RawatibKind = 'qobliyah' | 'badiyah';
+
+export interface RawatibItem {
+  id: string;
+  prayer: WajibPrayerKey;
+  kind: RawatibKind;
+  label: string;
+  rakaat: number;
+}
+
+export const RAWATIB_ITEMS: RawatibItem[] = [
+  { id: 'qobliyah_subuh', prayer: 'subuh', kind: 'qobliyah', label: 'Qobliyah Subuh', rakaat: 2 },
+  { id: 'qobliyah_dzuhur', prayer: 'dzuhur', kind: 'qobliyah', label: 'Qobliyah Dzuhur', rakaat: 2 },
+  { id: 'badiyah_dzuhur', prayer: 'dzuhur', kind: 'badiyah', label: "Ba'diyah Dzuhur", rakaat: 2 },
+  { id: 'qobliyah_ashar', prayer: 'ashar', kind: 'qobliyah', label: 'Qobliyah Ashar', rakaat: 2 },
+  { id: 'badiyah_maghrib', prayer: 'maghrib', kind: 'badiyah', label: "Ba'diyah Maghrib", rakaat: 2 },
+  { id: 'qobliyah_isya', prayer: 'isya', kind: 'qobliyah', label: 'Qobliyah Isya', rakaat: 2 },
+  { id: 'badiyah_isya', prayer: 'isya', kind: 'badiyah', label: "Ba'diyah Isya", rakaat: 2 },
+];
 
 export interface DailyQuote {
   arabic: string;
@@ -34,6 +54,13 @@ export const IBADAH_SUBTITLES: Record<string, string> = {
   ashar: 'Penjaga konsistensi siang hari',
   maghrib: 'Penutup hari menjelang malam',
   isya: 'Istirahat setelah menunaikan kewajiban',
+  qobliyah_subuh: 'Sunnah fajar yang lebih baik dari dunia seisinya',
+  qobliyah_dzuhur: 'Sunnah sebelum sholat Dzuhur',
+  badiyah_dzuhur: 'Sunnah setelah sholat Dzuhur',
+  qobliyah_ashar: 'Sunnah sebelum sholat Ashar',
+  badiyah_maghrib: 'Sunnah setelah sholat Maghrib',
+  qobliyah_isya: 'Sunnah sebelum sholat Isya',
+  badiyah_isya: 'Sunnah setelah sholat Isya',
   qobla_subuh: 'Sunnah fajar yang lebih baik dari dunia seisinya',
   dhuha: 'Sedekah untuk seluruh persendian',
   tahajjud: 'Keutamaan sepertiga malam terakhir',

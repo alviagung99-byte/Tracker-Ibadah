@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { getQuoteByDate, IBADAH_SUBTITLES } from "./data/ibadahData";
+import {
+  getQuoteByDate,
+  IBADAH_SUBTITLES,
+  RAWATIB_ITEMS,
+  type WajibPrayerKey,
+} from "./data/ibadahData";
 import { HabitQuickActions } from "./components/HabitQuickActions";
 import { MonthlyChartCard } from "./components/MonthlyChartCard";
 import { LiveClockBadge } from "./components/LiveClockBadge";
 import { IbadahDashboard } from "./components/IbadahDashboard";
 import { PrayerReminderCard } from "./components/PrayerReminderCard";
+import { PrayerRawatibChips } from "./components/PrayerRawatibChips";
+import { QuranReaderPage } from "./components/QuranReaderPage";
+import { QiblaCompassCard } from "./components/QiblaCompassCard";
 
-type ActiveTab = "checklist" | "dashboard" | "rekap";
+type ActiveTab = "checklist" | "dashboard" | "rekap" | "quran" | "qibla";
 
 interface IbadahLog {
   id?: string;
@@ -27,13 +35,14 @@ interface IbadahLog {
   al_waqiah: boolean;
   al_mulk: boolean;
   ayat_kursi_3qul: boolean;
+  rawatib: Record<string, boolean>;
   catatan: string | null;
   updated_at?: string;
 }
 
 type BooleanIbadahKey = keyof Omit<
   IbadahLog,
-  "id" | "log_date" | "catatan" | "updated_at"
+  "id" | "log_date" | "catatan" | "updated_at" | "rawatib"
 >;
 
 interface IbadahItemConfig {
@@ -87,6 +96,15 @@ const IBADAH_ITEMS: IbadahItemConfig[] = [
   },
 ];
 
+const RAWATIB_WEIGHT = 1;
+const WAJIB_PRAYER_KEYS: WajibPrayerKey[] = [
+  "subuh",
+  "dzuhur",
+  "ashar",
+  "maghrib",
+  "isya",
+];
+
 const HARI_ID = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const HARI_PANJANG = [
   "Ahad",
@@ -127,13 +145,36 @@ function createEmptyLog(dateStr: string, defaultPuasa = false): IbadahLog {
     al_waqiah: false,
     al_mulk: false,
     ayat_kursi_3qul: false,
+    rawatib: {},
     catatan: "",
   };
 }
 
+function normalizeLog(
+  dateStr: string,
+  row?: Partial<IbadahLog> | null,
+): IbadahLog {
+  const base = createEmptyLog(dateStr, false);
+  const rawatibObj =
+    row?.rawatib && typeof row.rawatib === "object"
+      ? (row.rawatib as Record<string, boolean>)
+      : {};
+
+  return {
+    ...base,
+    ...row,
+    log_date: dateStr,
+    rawatib: rawatibObj,
+  };
+}
+
 function calculateScore(log: IbadahLog): number {
+  const rawatibMaxWeight = RAWATIB_ITEMS.length * RAWATIB_WEIGHT;
   const totalWeight =
-    IBADAH_ITEMS.reduce((acc, item) => acc + item.weight, 0) + 1;
+    IBADAH_ITEMS.reduce((acc, item) => acc + item.weight, 0) +
+    1 +
+    rawatibMaxWeight;
+
   let earned = 0;
 
   for (const item of IBADAH_ITEMS) {
@@ -141,11 +182,14 @@ function calculateScore(log: IbadahLog): number {
   }
   if (log.sudah_puasa) earned += 1;
 
-  return Math.round((earned / totalWeight) * 100);
+  for (const rawatibItem of RAWATIB_ITEMS) {
+    if (log.rawatib?.[rawatibItem.id]) earned += RAWATIB_WEIGHT;
+  }
+
+  return totalWeight > 0 ? Math.round((earned / totalWeight) * 100) : 0;
 }
 
 export default function App() {
-  
   const todayStr = getTodayISO();
   const [selectedMonth, setSelectedMonth] = useState<string>(
     todayStr.slice(0, 7),
@@ -249,10 +293,7 @@ export default function App() {
       const mapped: Record<string, IbadahLog> = {};
       if (Array.isArray(logData)) {
         for (const row of logData) {
-          mapped[row.log_date] = {
-            ...createEmptyLog(row.log_date),
-            ...row,
-          };
+          mapped[row.log_date] = normalizeLog(row.log_date, row);
         }
       }
 
@@ -322,6 +363,7 @@ export default function App() {
       al_waqiah: updatedLog.al_waqiah,
       al_mulk: updatedLog.al_mulk,
       ayat_kursi_3qul: updatedLog.ayat_kursi_3qul,
+      rawatib: updatedLog.rawatib ?? {},
       catatan: updatedLog.catatan ?? "",
       updated_at: new Date().toISOString(),
     };
@@ -344,10 +386,7 @@ export default function App() {
     if (data) {
       setLogsMap((prev) => ({
         ...prev,
-        [updatedLog.log_date]: {
-          ...createEmptyLog(updatedLog.log_date),
-          ...data,
-        },
+        [updatedLog.log_date]: normalizeLog(updatedLog.log_date, data),
       }));
     }
 
@@ -359,6 +398,18 @@ export default function App() {
     persistLog({
       ...currentLog,
       [key]: nextValue,
+    });
+  }
+
+  function handleToggleRawatib(rawatibId: string) {
+    const nextRawatib: Record<string, boolean> = {
+      ...(currentLog.rawatib ?? {}),
+      [rawatibId]: !Boolean(currentLog.rawatib?.[rawatibId]),
+    };
+
+    persistLog({
+      ...currentLog,
+      rawatib: nextRawatib,
     });
   }
 
@@ -402,6 +453,7 @@ export default function App() {
     let totalScore = 0;
     let puasaCount = 0;
     let wajibCompleteDays = 0;
+    let rawatibCheckedTotal = 0;
 
     for (const item of monthDates) {
       const log = logsMap[item.iso] ?? createEmptyLog(item.iso, false);
@@ -410,6 +462,9 @@ export default function App() {
       const allWajib =
         log.subuh && log.dzuhur && log.ashar && log.maghrib && log.isya;
       if (allWajib) wajibCompleteDays += 1;
+      rawatibCheckedTotal += RAWATIB_ITEMS.filter((r) =>
+        Boolean(log.rawatib?.[r.id]),
+      ).length;
     }
 
     const avgScore =
@@ -419,6 +474,7 @@ export default function App() {
       avgScore,
       puasaCount,
       wajibCompleteDays,
+      rawatibCheckedTotal,
     };
   }, [monthDates, logsMap]);
 
@@ -461,9 +517,15 @@ export default function App() {
     const wajibChecked = wajibItems.filter((i) =>
       Boolean(currentLog[i.key]),
     ).length;
-    const sunnahChecked = sunnahItems.filter((i) =>
-      Boolean(currentLog[i.key]),
+    const rawatibChecked = RAWATIB_ITEMS.filter((r) =>
+      Boolean(currentLog.rawatib?.[r.id]),
     ).length;
+
+    const sunnahChecked =
+      sunnahItems.filter((i) => Boolean(currentLog[i.key])).length +
+      rawatibChecked;
+    const sunnahTotal = sunnahItems.length + RAWATIB_ITEMS.length;
+
     const dzikirChecked = dzikirItems.filter((i) =>
       Boolean(currentLog[i.key]),
     ).length;
@@ -496,17 +558,26 @@ export default function App() {
       wajibChecked,
       wajibTotal: wajibItems.length,
       sunnahChecked,
-      sunnahTotal: sunnahItems.length,
+      sunnahTotal,
       dzikirChecked,
       dzikirTotal: dzikirItems.length,
+      rawatibChecked,
+      rawatibTotal: RAWATIB_ITEMS.length,
+      rawatibMonthTotal: monthlySummary.rawatibCheckedTotal,
       streakDays,
       chartItems,
     };
-  }, [currentLog, monthDates, logsMap, selectedDate]);
+  }, [
+    currentLog,
+    monthDates,
+    logsMap,
+    selectedDate,
+    monthlySummary.rawatibCheckedTotal,
+  ]);
 
   return (
     <div className="app-wrapper relative z-10">
-      <div className="ambient-moon" aria-hidden="true"/>
+      <div className="ambient-moon" aria-hidden="true" />
       <div className="app-container">
         <header className="hero-banner">
           <PrayerReminderCard city="Bojongsoang" country="Indonesia" />
@@ -589,6 +660,20 @@ export default function App() {
             className={`tab-btn ${activeTab === "rekap" ? "is-active" : ""}`}
           >
             Rekap
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("quran")}
+            className={`tab-btn ${activeTab === "quran" ? "is-active" : ""}`}
+          >
+            Al-Qur&apos;an
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("qibla")}
+            className={`tab-btn ${activeTab === "qibla" ? "is-active" : ""}`}
+          >
+            Kiblat
           </button>
         </div>
 
@@ -715,26 +800,44 @@ export default function App() {
                   <div className="checklist-stack">
                     {items.map((item) => {
                       const isChecked = Boolean(currentLog[item.key]);
+                      const isWajibPrayer =
+                        category === "Wajib" &&
+                        WAJIB_PRAYER_KEYS.includes(item.key as WajibPrayerKey);
+
                       return (
-                        <label
+                        <div
                           key={item.key}
                           className={`check-row ${isChecked ? "is-checked" : ""}`}
                         >
-                          <div>
-                            <div className="check-label-main">{item.label}</div>
-                            {IBADAH_SUBTITLES[item.key] && (
-                              <div className="check-label-sub">
-                                {IBADAH_SUBTITLES[item.key]}
+                          <div className="w-full">
+                            <label className="flex cursor-pointer items-center justify-between gap-3">
+                              <div>
+                                <div className="check-label-main">
+                                  {item.label}
+                                </div>
+                                {IBADAH_SUBTITLES[item.key] && (
+                                  <div className="check-label-sub">
+                                    {IBADAH_SUBTITLES[item.key]}
+                                  </div>
+                                )}
                               </div>
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => handleToggleItem(item.key)}
+                                className="check-input"
+                              />
+                            </label>
+
+                            {isWajibPrayer && (
+                              <PrayerRawatibChips
+                                prayer={item.key as WajibPrayerKey}
+                                checkedMap={currentLog.rawatib ?? {}}
+                                onToggle={handleToggleRawatib}
+                              />
                             )}
                           </div>
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => handleToggleItem(item.key)}
-                            className="check-input"
-                          />
-                        </label>
+                        </div>
                       );
                     })}
                   </div>
@@ -758,6 +861,9 @@ export default function App() {
               sunnahTotal={dashboardMetrics.sunnahTotal}
               dzikirChecked={dashboardMetrics.dzikirChecked}
               dzikirTotal={dashboardMetrics.dzikirTotal}
+              rawatibChecked={dashboardMetrics.rawatibChecked}
+              rawatibTotal={dashboardMetrics.rawatibTotal}
+              rawatibMonthTotal={dashboardMetrics.rawatibMonthTotal}
               chartItems={dashboardMetrics.chartItems}
               onSelectDate={(iso) => {
                 setSelectedDate(iso);
@@ -819,6 +925,12 @@ export default function App() {
                     {monthlySummary.wajibCompleteDays} hari
                   </div>
                 </div>
+                <div className="summary-tile">
+                  <div className="summary-tile-label">Rawatib Tercatat</div>
+                  <div className="summary-tile-val">
+                    {monthlySummary.rawatibCheckedTotal}x
+                  </div>
+                </div>
               </div>
 
               <div className="rekap-list">
@@ -826,6 +938,10 @@ export default function App() {
                   const rowLog =
                     logsMap[item.iso] ?? createEmptyLog(item.iso, false);
                   const pct = calculateScore(rowLog);
+                  const rawatibCount = RAWATIB_ITEMS.filter((r) =>
+                    Boolean(rowLog.rawatib?.[r.id]),
+                  ).length;
+
                   return (
                     <button
                       key={item.iso}
@@ -851,7 +967,8 @@ export default function App() {
                               rowLog.isya,
                             ].filter(Boolean).length
                           }
-                          /5 Sholat Wajib
+                          /5 Sholat Wajib • {rawatibCount}/
+                          {RAWATIB_ITEMS.length} Rawatib
                         </div>
                       </div>
                       <div className="rekap-right">
@@ -868,6 +985,18 @@ export default function App() {
                 })}
               </div>
             </section>
+          </div>
+        )}
+
+        {activeTab === "quran" && (
+          <div className="anim-tab-enter">
+            <QuranReaderPage />
+          </div>
+        )}
+
+        {activeTab === "qibla" && (
+          <div className="anim-tab-enter">
+            <QiblaCompassCard />
           </div>
         )}
       </div>

@@ -19,6 +19,9 @@ interface IbadahDashboardProps {
   sunnahTotal: number;
   dzikirChecked: number;
   dzikirTotal: number;
+  rawatibChecked: number;
+  rawatibTotal: number;
+  rawatibMonthTotal: number;
   chartItems: DashboardChartItem[];
   onSelectDate: (iso: string) => void;
   onGoToRekap: () => void;
@@ -36,6 +39,9 @@ export function IbadahDashboard({
   sunnahTotal,
   dzikirChecked,
   dzikirTotal,
+  rawatibChecked,
+  rawatibTotal,
+  rawatibMonthTotal,
   chartItems,
   onSelectDate,
   onGoToRekap,
@@ -43,6 +49,7 @@ export function IbadahDashboard({
   const wajibPct = wajibTotal > 0 ? Math.round((wajibChecked / wajibTotal) * 100) : 0;
   const sunnahPct = sunnahTotal > 0 ? Math.round((sunnahChecked / sunnahTotal) * 100) : 0;
   const dzikirPct = dzikirTotal > 0 ? Math.round((dzikirChecked / dzikirTotal) * 100) : 0;
+  const rawatibPct = rawatibTotal > 0 ? Math.round((rawatibChecked / rawatibTotal) * 100) : 0;
 
   return (
     <section className="card dash-card">
@@ -80,11 +87,11 @@ export function IbadahDashboard({
         </div>
 
         <div className="dash-kpi-tile">
-          <span className="dash-kpi-label">Wajib Hari Ini</span>
-          <strong className="dash-kpi-val">
-            {wajibChecked}/{wajibTotal}
-          </strong>
-          <span className="dash-kpi-meta">{wajibPct}% tuntas</span>
+          <span className="dash-kpi-label">Rawatib Tercatat</span>
+          <strong className="dash-kpi-val">{rawatibMonthTotal}x</strong>
+          <span className="dash-kpi-meta">
+            {rawatibChecked}/{rawatibTotal} pada {selectedDate}
+          </span>
         </div>
       </div>
 
@@ -106,13 +113,25 @@ export function IbadahDashboard({
 
         <div className="dash-cat-row">
           <div className="dash-cat-top">
-            <span>Sholat Sunnah</span>
+            <span>Sholat Sunnah (Termasuk Rawatib)</span>
             <strong>
               {sunnahChecked}/{sunnahTotal} ({sunnahPct}%)
             </strong>
           </div>
           <div className="dash-bar-bg">
             <div className="dash-bar-fill is-gold" style={{ width: `${sunnahPct}%` }} />
+          </div>
+        </div>
+
+        <div className="dash-cat-row">
+          <div className="dash-cat-top">
+            <span>Qobliyah &amp; Ba&apos;diyah ({selectedDate})</span>
+            <strong>
+              {rawatibChecked}/{rawatibTotal} ({rawatibPct}%)
+            </strong>
+          </div>
+          <div className="dash-bar-bg">
+            <div className="dash-bar-fill is-gold" style={{ width: `${rawatibPct}%` }} />
           </div>
         </div>
 
